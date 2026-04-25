@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+remote_name="${1:-}"
+remote_url="${2:-}"
+
+if [[ "${ALLOW_DIRECT_PUSH:-0}" == "1" ]]; then
+  exit 0
+fi
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case "${remote_ref}" in
+    refs/heads/master|refs/heads/main)
+      cat >&2 <<EOF
+Direct pushes to ${remote_ref#refs/heads/} are blocked by this repository.
+
+Remote: ${remote_name:-unknown} (${remote_url:-unknown})
+Local ref: ${local_ref}
+Remote ref: ${remote_ref}
+
+Use a feature branch and open a pull request instead.
+If you intentionally need a one-off bypass, rerun with:
+
+  ALLOW_DIRECT_PUSH=1 git push ${remote_name:-origin} ${local_ref#refs/heads/}:${remote_ref#refs/heads/}
+EOF
+      exit 1
+      ;;
+  esac
+done
+
+exit 0
